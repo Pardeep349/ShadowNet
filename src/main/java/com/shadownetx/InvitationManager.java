@@ -41,6 +41,13 @@ public final class InvitationManager {
         return List.copyOf(created);
     }
 
+    /** Removes expired keys now (called by the server's scheduler). Returns how many were removed. */
+    public synchronized int purgeExpired() {
+        int before = active.size();
+        removeExpired();
+        return before - active.size();
+    }
+
     public synchronized boolean isActive(String code) {
         removeExpired();
         return code != null && active.contains(code.trim().toUpperCase());
@@ -66,6 +73,7 @@ public final class InvitationManager {
         Path parent = file.toAbsolutePath().getParent();
         if (parent != null) Files.createDirectories(parent);
         try (FileWriter writer = new FileWriter(file.toFile(), StandardCharsets.UTF_8)) {
+            ownerOnly(file);
             writer.write("invitation_code,expires_at\n");
             for (Invitation invitation : activeInvitations()) {
                 writer.write(invitation.code());
@@ -74,6 +82,15 @@ public final class InvitationManager {
                 writer.write('\n');
             }
         }
+    }
+
+    /** The file holds live invitation codes, so only the current user may read it (ignored on Windows). */
+    private static void ownerOnly(Path file) {
+        try {
+            Files.setPosixFilePermissions(file, java.util.EnumSet.of(
+                    java.nio.file.attribute.PosixFilePermission.OWNER_READ,
+                    java.nio.file.attribute.PosixFilePermission.OWNER_WRITE));
+        } catch (UnsupportedOperationException | IOException ignored) { }
     }
 
     public synchronized int importCsv(Path file) throws IOException {

@@ -117,7 +117,6 @@ public final class ShadowNetX {
         else memberMenu(api, token, userId);
     }
 
-    /** Menu for normal members. Loops until the user logs out. */
     private static void memberMenu(ApiClient api, String token, int userId) {
         while (true) {
             System.out.println("1. Enter live room\n2. Change password\n3. Logout");
@@ -135,7 +134,6 @@ public final class ShadowNetX {
         }
     }
 
-    /** Menu for the owner (user 1). Loops until the owner logs out. */
     private static void ownerMenu(ApiClient api, String token, int userId) {
         while (true) {
             System.out.println("1. Enter live room");

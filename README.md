@@ -74,11 +74,11 @@ Edit `db/setup.sql` and replace `REPLACE_WITH_A_LONG_RANDOM_PASSWORD` with a uni
 mysql -u root -p < db/setup.sql
 ```
 
-The script creates the `shadownetx` database, a restricted `shadownetx_app` account, and the `users` table. The server prompts for the app database password when started. Clients do not need MySQL or database credentials. You can set `SHADOWNETX_DB_PASSWORD` in the server shell instead of entering it interactively.
+The script creates the `shadownetx` database, a restricted `shadownetx_app` account, the `users` table, and the `audit_log` table. If you created the old `users` table earlier, run the one-line `ALTER TABLE` shown at the top of `db/setup.sql` first. The server prompts for the app database password when started. Clients do not need MySQL or database credentials. You can set `SHADOWNETX_DB_PASSWORD` in the server shell instead of entering it interactively.
 
 ## 5. Accounts and chat
 
-The first registered account becomes the owner. The owner creates one-use invitation keys for additional members. Registration returns to the login/register prompt; successful login enters the live group room. Type `/back` to leave the room and access account/owner options. All users must have Tailscale connectivity and a valid invitation to register.
+The first registered account becomes the owner. The owner creates one-use invitation keys for additional members. Registration returns to the login/register prompt; successful login enters the live group room. Type `/back` to leave the room and access account/owner options. In the room, `/status` shows the receiver thread state and `/help` lists commands. All users must have Tailscale connectivity and a valid invitation to register.
 
 ## 6. Troubleshooting
 
@@ -92,11 +92,29 @@ The first registered account becomes the owner. The owner creates one-use invita
 
 The MySQL `users` table stores user IDs and salted PBKDF2 password hashes. User ID 1 is the owner. Invitations, login sessions, and live-room queues are in memory and reset when the server stops. HTTPS encrypts traffic in transit, but TLS terminates at the server; this is **not end-to-end encryption**. Tailscale restricts network reachability to authorized tailnet devices, while ShadowNetX invitations restrict account registration. This is a course prototype, not a production-secure messaging service. Do not use it for sensitive communications.
 
-## Build and tests
+## 7. Owner menu
+
+| Option | What it does |
+|---|---|
+| Create invitation keys | One-use keys, valid 7 days |
+| Export / import invitations (CSV) | Saves or restores keys in `~/.shadownetx/invitations.csv` on the server |
+| View online members | Two-column roster |
+| List all accounts | Reads `users` rows into `User` objects |
+| Audit report | Stream/Collectors report from `audit_log` (accounts, actions, failed logins) |
+| Save audit report to file | Writes `~/.shadownetx/audit-report.txt` |
+| Database info | `DatabaseMetaData` and `ResultSetMetaData` output |
+| Server health check | Database, certificate and room checked in parallel (`Callable`/`Future`) |
+| Change password / Remove member | Account management (both are written to the audit log) |
+
+The server also runs a background cleaner every minute: expired invitations are removed and sessions idle for 30 minutes are logged out.
+
+## 8. Build and tests
 
 ```sh
 mvn clean test
 mvn compile exec:java -Dexec.args=server
 ```
 
-The automated tests cover password hashing, one-use invitation behavior, and live-room delivery. A successful build/test does not replace a real two-device remote integration test.
+Automated tests (23, JUnit 5, `src/test/java`): password hashing, one-use invitations and CSV round trip, live-room delivery and waiting, audit report, generic repository, member roles. A passing build does not replace a real two-device remote test.
+
+Start with `docs/CODE_GUIDE.md` (reading order); `docs/DEMO_SCRIPT.md` has the demo steps. See `docs/SYLLABUS_MAP.md` for where each syllabus topic is used and `docs/VIVA_QA.md` for viva preparation.
